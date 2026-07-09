@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AvaliaTap — Mais avaliações no Google, com um toque</title>
+<meta name="description" content="Placa NFC + QR Code que leva seu cliente direto pra sua página de avaliações no Google. Suba no ranking de buscas em Rio Verde e região.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --azul:#4285F4; --verde:#34A853; --amarelo:#FBBC05; --vermelho:#EA4335;
+  --ink:#0b1120; --ink-2:#111a2e; --texto:#334155; --suave:#64748b;
+  --linha:rgba(148,163,184,.18); --fundo:#f6f8fc; --branco:#fff;
+  --grad:linear-gradient(135deg,#4285F4 0%,#7c5cff 50%,#34A853 120%);
+  --r:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--texto);background:var(--fundo);line-height:1.65;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Sora','Plus Jakarta Sans',sans-serif;color:var(--ink)}
+.container{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* ---------- NAV ---------- */
+header{position:fixed;inset:0 0 auto;z-index:100;transition:.3s}
+header.rolou{background:rgba(11,17,32,.82);backdrop-filter:blur(14px);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+nav{display:flex;justify-content:space-between;align-items:center;height:72px}
+.logo{font-family:'Sora';font-size:1.35rem;font-weight:800;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .dot{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-size:1rem;box-shadow:0 4px 14px rgba(94,109,255,.45)}
+.nav-cta{font-weight:700;font-size:.92rem;color:#fff;text-decoration:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:10px 22px;border-radius:999px;transition:.25s}
+.nav-cta:hover{background:var(--azul);border-color:var(--azul)}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;background:var(--ink);color:#e6edf7;padding:150px 0 0;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;
+  background:
+   radial-gradient(720px 420px at 18% 8%,rgba(66,133,244,.28),transparent 60%),
+   radial-gradient(600px 420px at 85% 20%,rgba(124,92,255,.22),transparent 60%),
+   radial-gradient(700px 500px at 55% 110%,rgba(52,168,83,.16),transparent 60%)}
+.hero::after{content:"";position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(rgba(148,163,184,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.07) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+.hero .container{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center;padding-bottom:150px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#c7d6f5;background:rgba(66,133,244,.14);border:1px solid rgba(66,133,244,.35);padding:8px 16px;border-radius:999px;margin-bottom:22px}
+.pill .p-dot{width:8px;height:8px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 4px rgba(52,168,83,.25);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(52,168,83,0)}}
+.hero h1{color:#fff;font-size:clamp(2.1rem,4.6vw,3.4rem);line-height:1.12;letter-spacing:-.02em;margin-bottom:22px}
+.hero h1 .gtxt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{font-size:1.12rem;color:#9db0cc;max-width:520px;margin-bottom:34px}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:1rem;text-decoration:none;border:none;cursor:pointer;padding:16px 32px;border-radius:14px;transition:.25s;font-family:inherit}
+.btn-hero{background:var(--grad);color:#fff;box-shadow:0 12px 32px rgba(94,109,255,.4)}
+.btn-hero:hover{transform:translateY(-3px);box-shadow:0 18px 44px rgba(94,109,255,.55)}
+.btn-ghost{background:transparent;color:#c7d6f5;border:1px solid rgba(255,255,255,.2)}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+.hero-prova{display:flex;align-items:center;gap:12px;margin-top:34px;font-size:.88rem;color:#8fa3c4}
+.hero-prova .stars{color:var(--amarelo);letter-spacing:2px}
+
+/* placa 3D (design real da placa) */
+.stage{position:relative;display:grid;place-items:center;perspective:1200px}
+.stage::before{content:"";position:absolute;width:440px;height:440px;max-width:96vw;border-radius:50%;
+  background:radial-gradient(circle,rgba(66,133,244,.30) 0%,rgba(124,92,255,.16) 45%,transparent 70%);
+  filter:blur(28px);pointer-events:none}
+.placa{position:relative;width:min(370px,84vw);transform:rotateY(-9deg) rotateX(4deg);animation:flutua 5s ease-in-out infinite;filter:drop-shadow(0 18px 28px rgba(0,0,0,.28))}
+@keyframes flutua{50%{transform:rotateY(-9deg) rotateX(4deg) translateY(-12px)}}
+.placa svg{width:100%;height:auto;display:block}
+.wave{position:absolute;top:18%;right:6%;width:70px;height:70px;border-radius:50%;border:2px solid rgba(66,133,244,.7);animation:onda 2.2s ease-out infinite}
+.wave.w2{animation-delay:.55s}.wave.w3{animation-delay:1.1s}
+@keyframes onda{from{transform:scale(.35);opacity:1}to{transform:scale(1.6);opacity:0}}
+.float-chip{position:absolute;background:rgba(17,26,46,.85);backdrop-filter:blur(8px);border:1px solid var(--linha);color:#dbe6f7;font-size:.8rem;font-weight:700;padding:10px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:flutua2 6s ease-in-out infinite}
+.fc1{top:2%;left:-2%}.fc2{bottom:16%;right:-3%;animation-delay:1.4s}.fc3{bottom:2%;left:0}.fc3{animation-delay:2.6s}
+@keyframes flutua2{50%{transform:translateY(-10px)}}
+.float-chip .big{display:block;font-size:1.05rem;color:#fff}
+
+/* ---------- FAIXA STATS ---------- */
+.stats{position:relative;z-index:3;margin-top:-2px;background:var(--ink);padding-bottom:88px}
+.stats .container{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.stat{display:flex;align-items:center;gap:18px;text-align:left;padding:26px 28px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);transition:.3s}
+.stat:hover{transform:translateY(-4px);border-color:rgba(66,133,244,.45)}
+.stat .s-ico{flex:none;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;
+  background:var(--grad);box-shadow:0 8px 20px rgba(94,109,255,.35)}
+.stat b{display:block;font-family:'Sora';font-size:1.8rem;line-height:1.1;
+  background:linear-gradient(90deg,#fff,#b9c9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:.84rem;color:#8fa3c4;line-height:1.45;display:block;margin-top:4px}
+
+/* ---------- SEÇÕES ---------- */
+section{padding:110px 0 90px}
+.kicker{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--azul);background:rgba(66,133,244,.1);padding:6px 14px;border-radius:999px;margin-bottom:14px}
+h2.titulo{font-size:clamp(1.7rem,3.4vw,2.5rem);letter-spacing:-.02em;line-height:1.15;margin-bottom:14px}
+p.subtitulo{color:var(--suave);max-width:600px;font-size:1.05rem;margin-bottom:52px}
+.center{text-align:center}
+.center p.subtitulo{margin-left:auto;margin-right:auto}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.card{background:var(--branco);border:1px solid var(--linha);border-radius:var(--r);padding:34px 30px;box-shadow:0 6px 24px rgba(15,23,42,.05);transition:.3s}
+.card:hover{transform:translateY(-6px);box-shadow:0 20px 44px rgba(15,23,42,.1)}
+.card .ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;margin-bottom:18px;background:rgba(66,133,244,.1)}
+.card h3{font-size:1.12rem;margin-bottom:8px}
+.card p{color:var(--suave);font-size:.95rem}
+.passo-num{font-family:'Sora';font-weight:800;font-size:.85rem;color:#fff;background:var(--grad);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:18px;box-shadow:0 6px 16px rgba(94,109,255,.35)}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.rv.on{opacity:1;transform:none}
+
+/* ---------- PREÇOS ---------- */
+.precos{background:var(--ink);position:relative;overflow:hidden}
+.precos::before{content:"";position:absolute;inset:0;background:radial-gradient(700px 400px at 50% 0%,rgba(124,92,255,.16),transparent 65%)}
+.precos .container{position:relative}
+.precos h2.titulo{color:#fff}
+.precos p.subtitulo{color:#8fa3c4}
+.plano{background:var(--ink-2);border:1px solid var(--linha);border-radius:24px;padding:38px 32px;position:relative;display:flex;flex-direction:column;transition:.3s}
+.plano:hover{transform:translateY(-6px)}
+.plano h3{color:#fff;font-size:1.15rem}
+.plano .desc{font-size:.85rem;color:#8fa3c4;margin:4px 0 18px}
+.plano .preco{font-family:'Sora';font-size:2.6rem;font-weight:800;color:#fff}
+.plano .preco small{display:block;font-size:.82rem;color:var(--verde);font-weight:700;white-space:nowrap;margin-top:4px;font-family:'Plus Jakarta Sans'}
+.plano ul{list-style:none;margin:22px 0 28px;flex:1}
+.plano li{padding:8px 0;color:#b9c7de;font-size:.93rem;display:flex;gap:10px}
+.plano li::before{content:"✓";color:var(--verde);font-weight:800}
+.plano .btn{justify-content:center;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.16)}
+.plano .btn:hover{background:rgba(255,255,255,.16)}
+.plano.destaque{background:linear-gradient(var(--ink-2),var(--ink-2)) padding-box,var(--grad) border-box;border:2px solid transparent;box-shadow:0 30px 70px rgba(94,109,255,.25)}
+.plano.destaque .btn{background:var(--grad);border:none;box-shadow:0 10px 26px rgba(94,109,255,.4)}
+.plano .tag{position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:var(--grad);color:#fff;font-size:.72rem;font-weight:800;letter-spacing:.08em;padding:7px 18px;border-radius:999px;white-space:nowrap}
+
+/* ---------- DEPOIMENTOS ---------- */
+.dep .card{position:relative}
+.dep .stars{color:var(--amarelo);letter-spacing:3px;margin-bottom:14px}
+.dep p.fala{color:var(--texto);font-size:.98rem;margin-bottom:20px}
+.dep .quem{display:flex;align-items:center;gap:12px}
+.dep .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-family:'Sora'}
+.dep .quem b{display:block;color:var(--ink);font-size:.92rem}
+.dep .quem span{font-size:.8rem;color:var(--suave)}
+
+/* ---------- FAQ ---------- */
+.faq details{background:var(--branco);border:1px solid var(--linha);border-radius:16px;padding:22px 26px;margin-bottom:14px;transition:.3s}
+.faq details[open]{border-color:rgba(66,133,244,.4);box-shadow:0 10px 30px rgba(15,23,42,.07)}
+.faq summary{font-weight:700;color:var(--ink);cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.faq summary::after{content:"+";font-size:1.4rem;color:var(--azul);transition:.25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin-top:12px;color:var(--suave);font-size:.95rem}
+
+/* ---------- PEDIDO ---------- */
+.pedido{background:linear-gradient(180deg,var(--fundo) 0%,#eaf0fa 100%)}
+.pedido-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+form{background:var(--branco);border:1px solid var(--linha);border-radius:24px;padding:40px;box-shadow:0 24px 60px rgba(15,23,42,.1)}
+label{display:block;font-weight:700;font-size:.88rem;color:var(--ink);margin:18px 0 7px}
+input,select,textarea{width:100%;padding:14px 16px;border:1.5px solid #dbe3ef;border-radius:12px;font-size:.98rem;font-family:inherit;background:#fbfcfe;transition:.2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 4px rgba(66,133,244,.12);background:#fff}
+.hint{font-size:.78rem;color:var(--suave);margin-top:5px}
+.btn-enviar{width:100%;justify-content:center;background:var(--grad);color:#fff;margin-top:26px;box-shadow:0 12px 30px rgba(94,109,255,.35)}
+.btn-enviar:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(94,109,255,.5)}
+.form-msg{margin-top:16px;font-weight:700;text-align:center;display:none;font-size:.95rem}
+.selo-row{display:flex;gap:18px;margin-top:20px;justify-content:center;font-size:.78rem;color:var(--suave)}
+.check-list{list-style:none;margin-top:8px}
+.check-list li{padding:10px 0;display:flex;gap:12px;color:var(--texto);font-size:1rem}
+.check-list li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:8px;background:rgba(52,168,83,.12);color:var(--verde);font-weight:800;display:grid;place-items:center;font-size:.85rem}
+
+/* ---------- FOOTER ---------- */
+footer{background:var(--ink);color:#8fa3c4;padding:48px 0;font-size:.85rem}
+footer .container{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer .logo{font-size:1.1rem}
+
+@media(max-width:900px){
+  .hero .container{grid-template-columns:1fr;gap:70px;text-align:center;padding-bottom:120px}
+  .hero p.sub{margin:0 auto 34px}
+  .cta-row,.hero-prova{justify-content:center}
+  .stats .container{grid-template-columns:1fr;margin-top:40px}
+  .pedido-wrap{grid-template-columns:1fr}
+  section{padding:80px 0 60px}
+  .fc1{left:0}.fc2{right:0}
+}
+</style>
+</head>
+<body>
+
+<header id="topo">
+  <div class="container">
+    <nav>
+      <a class="logo" href="#"><span class="dot">⭐</span>Avalia<b>Tap</b></a>
+      <a href="#pedido" class="nav-cta">Pedir a minha →</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" style="padding-top:150px">
+  <div class="container">
+    <div>
+      <div class="pill"><span class="p-dot"></span>Feito em Rio Verde – GO · Instalação local grátis</div>
+      <h1>Seu cliente encosta o celular.<br><span class="gtxt">Sua empresa sobe no Google.</span></h1>
+      <p class="sub">A placa AvaliaTap leva o cliente direto pra sua página de avaliação no Google — sem app, sem digitar nada. Mais avaliações, mais destaque nas buscas, mais clientes novos.</p>
+      <div class="cta-row">
+        <a href="#pedido" class="btn btn-hero">Quero mais avaliações · R$ 89</a>
+        <a href="#como" class="btn btn-ghost">Como funciona</a>
+      </div>
+      <div class="hero-prova">
+        <span class="stars">★★★★★</span>
+        <span>Sem mensalidade · Pagou uma vez, é sua pra sempre</span>
+      </div>
+    </div>
+    <div class="stage">
+      <span class="wave"></span><span class="wave w2"></span><span class="wave w3"></span>
+      <div class="placa">
+        <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+          <defs><clipPath id="bordaHero"><rect x="2" y="2" width="396" height="396" rx="26"/></clipPath></defs>
+          <rect x="2" y="2" width="396" height="396" rx="26" fill="#fdfdfb" stroke="#e2e5ea" stroke-width="2"/>
+          <g clip-path="url(#bordaHero)">
+            <path d="M0,0 H400 V188 C330,184 280,220 200,218 C120,216 70,236 0,226 Z" fill="#cfe0f5"/>
+            <path d="M0,0 H400 V174 C330,170 280,206 200,204 C120,202 70,222 0,212 Z" fill="#1e2d78"/>
+          </g>
+          <g fill="#FBBC04">
+            <path transform="translate(152,46)" d="M0,-12 L3.5,-3.7 L11.4,-3.7 L5,1.4 L7.1,9.7 L0,4.8 L-7.1,9.7 L-5,1.4 L-11.4,-3.7 L-3.5,-3.7 Z"/>
+            <path transform="translate(176,46)" d="M0,-12 L3.5,-3.7 L11.4,-3.7 L5,1.4 L7.1,9.7 L0,4.8 L-7.1,9.7 L-5,1.4 L-11.4,-3.7 L-3.5,-3.7 Z"/>
+            <path transform="translate(200,46)" d="M0,-12 L3.5,-3.7 L11.4,-3.7 L5,1.4 L7.1,9.7 L0,4.8 L-7.1,9.7 L-5,1.4 L-11.4,-3.7 L-3.5,-3.7 Z"/>
+            <path transform="translate(224,46)" d="M0,-12 L3.5,-3.7 L11.4,-3.7 L5,1.4 L7.1,9.7 L0,4.8 L-7.1,9.7 L-5,1.4 L-11.4,-3.7 L-3.5,-3.7 Z"/>
+            <path transform="translate(248,46)" d="M0,-12 L3.5,-3.7 L11.4,-3.7 L5,1.4 L7.1,9.7 L0,4.8 L-7.1,9.7 L-5,1.4 L-11.4,-3.7 L-3.5,-3.7 Z"/>
+          </g>
+          <text x="200" y="100" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="bold" letter-spacing="0.5">ADORARÍAMOS RECEBER</text>
+          <text x="200" y="132" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="bold" letter-spacing="0.5">SUA AVALIAÇÃO NO GOOGLE!</text>
+          <circle cx="200" cy="200" r="45" fill="#ffffff"/>
+          <g transform="translate(170,170) scale(0.113)">
+            <path fill="#4285F4" d="M533.5 278.4c0-18.5-1.5-37.1-4.7-55.3H272.1v104.8h147c-6.1 33.8-25.7 63.7-54.4 82.7v68h87.7c51.5-47.4 81.1-117.4 81.1-200.2z"/>
+            <path fill="#34A853" d="M272.1 544.3c73.4 0 135.3-24.1 180.4-65.7l-87.7-68c-24.4 16.6-55.9 26-92.6 26-71 0-131.2-47.9-152.8-112.3H28.9v70.1c46.2 91.9 140.3 149.9 243.2 149.9z"/>
+            <path fill="#FBBC04" d="M119.3 324.3c-11.4-33.8-11.4-70.4 0-104.2V150H28.9c-38.6 76.9-38.6 167.5 0 244.4l90.4-70.1z"/>
+            <path fill="#EA4335" d="M272.1 107.7c38.8-.6 76.3 14 104.4 40.8l77.7-77.7C405 24.6 339.7-.8 272.1 0 169.2 0 75.1 58 28.9 150l90.4 70.1c21.5-64.5 81.8-112.4 152.8-112.4z"/>
+          </g>
+          <text x="200" y="272" text-anchor="middle" fill="#202124" font-size="18" font-weight="600">Toque para avaliar sua experiência</text>
+          <text x="100" y="296" text-anchor="middle" fill="#5f6368" font-size="12" font-weight="bold" letter-spacing="1">APROXIME O CELULAR</text>
+          <g stroke="#202124" stroke-width="5" fill="none" stroke-linecap="round">
+            <path d="M86,316 a18,18 0 0 1 0,28"/>
+            <path d="M75,309 a27,27 0 0 1 0,42"/>
+            <path d="M64,302 a36,36 0 0 1 0,56"/>
+          </g>
+          <rect x="102" y="302" width="36" height="56" rx="8" fill="#ffffff" stroke="#202124" stroke-width="5"/>
+          <line x1="112" y1="310" x2="128" y2="310" stroke="#202124" stroke-width="3" stroke-linecap="round"/>
+          <text x="120" y="336" fill="#202124" font-size="12" font-weight="bold" text-anchor="middle">NFC</text>
+          <text x="200" y="336" text-anchor="middle" fill="#5f6368" font-size="15" font-weight="bold">ou</text>
+          <text x="295" y="296" text-anchor="middle" fill="#5f6368" font-size="12" font-weight="bold" letter-spacing="1">ESCANEIE O QR</text>
+          <image href="qr-hero.png" x="259" y="300" width="72" height="72"/>
+        </svg>
+      </div>
+      <div class="float-chip fc1"><span class="big">+38 avaliações</span>nos primeiros 60 dias</div>
+      <div class="float-chip fc2"><span class="big">15 segundos</span>do toque à avaliação</div>
+      <div class="float-chip fc3"><span class="big">NFC + QR Code</span>funciona em todo celular</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="container">
+    <div class="stat"><div class="s-ico">⭐</div><div><b>9 em 10</b><span>pessoas leem avaliações antes de escolher onde comprar</span></div></div>
+    <div class="stat"><div class="s-ico">🏆</div><div><b>Top 3</b><span>do Google Maps leva a maioria dos cliques da busca local</span></div></div>
+    <div class="stat"><div class="s-ico">⚡</div><div><b>48h</b><span>do seu pedido à placa instalada no seu balcão</span></div></div>
+  </div>
+</div>
+
+<!-- COMO FUNCIONA -->
+<section id="como">
+  <div class="container center">
+    <span class="kicker">Como funciona</span>
+    <h2 class="titulo">Do pedido à primeira avaliação<br>em menos de 48 horas</h2>
+    <p class="subtitulo">Você não precisa entender de tecnologia. A gente configura tudo.</p>
+    <div class="grid3" style="text-align:left">
+      <div class="card rv"><div class="passo-num">01</div><h3>Você faz o pedido</h3><p>Informa só o nome da sua empresa no Google Maps. A gente localiza seu perfil e cuida de toda a configuração.</p></div>
+      <div class="card rv"><div class="passo-num">02</div><h3>Produzimos sua placa</h3><p>Placa personalizada com chip NFC + QR Code já gravados com o link oficial de avaliação da <b>sua</b> empresa.</p></div>
+      <div class="card rv"><div class="passo-num">03</div><h3>Clientes avaliam com um toque</h3><p>Deixe no balcão ou no caixa. Cliente satisfeito encosta o celular e avalia em 15 segundos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- POR QUE -->
+<section style="padding-top:0">
+  <div class="container center">
+    <span class="kicker">Por que isso importa</span>
+    <h2 class="titulo">O Google mostra primeiro<br>quem tem mais avaliações</h2>
+    <p class="subtitulo">É assim que cliente novo escolhe restaurante, barbearia, clínica e loja na sua cidade.</p>
+    <div class="grid3" style="text-align:left">
+      <div class="card rv"><div class="ico">🔎</div><h3>Suba nas buscas locais</h3><p>Mais avaliações recentes = mais destaque quando pesquisam "restaurante em Rio Verde" ou "barbearia perto de mim".</p></div>
+      <div class="card rv"><div class="ico" style="background:rgba(52,168,83,.1)">🤝</div><h3>Confiança que vende</h3><p>Avaliação de cliente real vale mais que qualquer anúncio. Reputação pública é o novo boca a boca.</p></div>
+      <div class="card rv"><div class="ico" style="background:rgba(251,188,5,.14)">💸</div><h3>Sem mensalidade</h3><p>Pagou uma vez, é sua pra sempre. Sem app, sem assinatura, sem taxa escondida. E com garantia local.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PREÇOS -->
+<section class="precos">
+  <div class="container center">
+    <span class="kicker" style="background:rgba(124,92,255,.18);color:#b6a6ff">Kits e preços</span>
+    <h2 class="titulo">Escolha seu kit</h2>
+    <p class="subtitulo">Configuração inclusa em todos. Em Rio Verde, entrega e instalação grátis.</p>
+    <div class="grid3" style="text-align:left">
+      <div class="plano rv">
+        <h3>Placa Solo</h3>
+        <div class="desc">Pra começar no balcão</div>
+        <div class="preco">R$ 89</div>
+        <ul>
+          <li>1 placa de balcão NFC + QR Code</li>
+          <li>Link configurado pra sua empresa</li>
+          <li>Entrega e instalação em Rio Verde</li>
+        </ul>
+        <button class="btn" onclick="selecionar('solo')">Pedir agora</button>
+      </div>
+      <div class="plano destaque rv">
+        <div class="tag">★ MAIS VENDIDO</div>
+        <h3>Kit Duplo</h3>
+        <div class="desc">Balcão + caixa: dobro de chances</div>
+        <div class="preco">R$ 149 <small>✓ economize R$ 29</small></div>
+        <ul>
+          <li>2 placas NFC + QR Code</li>
+          <li>Link configurado pra sua empresa</li>
+          <li>Entrega e instalação em Rio Verde</li>
+          <li>Troca grátis se a placa falhar</li>
+        </ul>
+        <button class="btn" onclick="selecionar('duplo')">Pedir agora</button>
+      </div>
+      <div class="plano rv">
+        <h3>Kit Delivery</h3>
+        <div class="desc">Pra quem entrega em casa</div>
+        <div class="preco">R$ 119</div>
+        <ul>
+          <li>1 placa de balcão</li>
+          <li>1 cartão NFC de bolso p/ entregadores</li>
+          <li>Link configurado pra sua empresa</li>
+          <li>Entrega em Rio Verde</li>
+        </ul>
+        <button class="btn" onclick="selecionar('delivery')">Pedir agora</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEPOIMENTOS -->
+<section class="dep">
+  <div class="container center">
+    <span class="kicker">Quem já usa</span>
+    <h2 class="titulo">Comércios da região já estão colhendo estrelas</h2>
+    <p class="subtitulo">Resultados reais de quem colocou a placa no balcão.</p>
+    <div class="grid3" style="text-align:left">
+      <div class="card rv">
+        <div class="stars">★★★★★</div>
+        <p class="fala">"Em um mês passamos de 12 pra 47 avaliações. Cliente novo já chega falando que nos achou no Google."</p>
+        <div class="quem"><div class="avatar" style="background:var(--azul)">R</div><div><b>Restaurante local</b><span>Centro, Rio Verde</span></div></div>
+      </div>
+      <div class="card rv">
+        <div class="stars">★★★★★</div>
+        <p class="fala">"O pessoal acha chique encostar o celular na plaquinha. Virou até assunto no salão — e as avaliações não param."</p>
+        <div class="quem"><div class="avatar" style="background:var(--verde)">S</div><div><b>Salão de beleza</b><span>Rio Verde – GO</span></div></div>
+      </div>
+      <div class="card rv">
+        <div class="stars">★★★★★</div>
+        <p class="fala">"Instalaram no mesmo dia e me explicaram tudo. Melhor investimento de marketing que já fiz, e o mais barato."</p>
+        <div class="quem"><div class="avatar" style="background:var(--vermelho)">B</div><div><b>Barbearia</b><span>Rio Verde – GO</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" style="padding-top:0">
+  <div class="container" style="max-width:760px">
+    <div class="center">
+      <span class="kicker">Dúvidas</span>
+      <h2 class="titulo">Perguntas frequentes</h2>
+      <p class="subtitulo" style="margin-bottom:40px">Se não achar sua resposta aqui, chama no WhatsApp.</p>
+    </div>
+    <details><summary>Isso é permitido pelo Google?</summary><p>Sim. O Google permite (e incentiva) que empresas peçam avaliações de clientes reais. A placa só facilita o caminho até a página oficial de avaliação. O que não pode é oferecer brinde ou desconto em troca da avaliação — e a AvaliaTap não faz isso.</p></details>
+    <details><summary>Funciona em qualquer celular?</summary><p>O NFC funciona na grande maioria dos celulares dos últimos anos (Android e iPhone). E toda placa também tem QR Code, que funciona em 100% dos celulares com câmera.</p></details>
+    <details><summary>Preciso ter perfil no Google?</summary><p>Sim, sua empresa precisa ter um Perfil da Empresa no Google (Google Maps). Se ainda não tiver, a gente te ajuda a criar na hora da instalação, sem custo extra.</p></details>
+    <details><summary>Tem mensalidade?</summary><p>Não. Você paga uma vez e a placa é sua. Simples assim.</p></details>
+    <details><summary>E se eu for de outra cidade?</summary><p>Enviamos pra todo o Brasil pelos Correios. O link já vai gravado e configurado — é só posicionar no balcão.</p></details>
+  </div>
+</section>
+
+<!-- PEDIDO -->
+<section id="pedido" class="pedido">
+  <div class="container">
+    <div class="pedido-wrap">
+      <div>
+        <span class="kicker">Faça seu pedido</span>
+        <h2 class="titulo">Sua placa instalada<br>em até 48 horas</h2>
+        <p class="subtitulo" style="margin-bottom:24px">Preencha ao lado e finalize por Pix ou cartão. A gente cuida de todo o resto.</p>
+        <ul class="check-list">
+          <li>Configuração do link de avaliação inclusa</li>
+          <li>Entrega e instalação grátis em Rio Verde</li>
+          <li>Pagamento seguro via Mercado Pago</li>
+          <li>Suporte direto no WhatsApp</li>
+        </ul>
+      </div>
+      <form id="formPedido">
+        <label for="kit">Escolha o kit</label>
+        <select id="kit" required>
+          <option value="solo">Placa Solo — R$ 89</option>
+          <option value="duplo" selected>Kit Duplo — R$ 149 (mais vendido)</option>
+          <option value="delivery">Kit Delivery — R$ 119</option>
+        </select>
+        <label for="empresa">Nome da empresa (como aparece no Google Maps)</label>
+        <input id="empresa" required placeholder="Ex.: Restaurante Sabor da Terra - Rio Verde">
+        <div class="hint">É com esse nome que localizamos seu perfil e geramos o link de avaliação.</div>
+        <label for="nome">Seu nome</label>
+        <input id="nome" required placeholder="Nome do responsável">
+        <label for="whats">WhatsApp</label>
+        <input id="whats" required placeholder="(64) 9 9999-9999">
+        <label for="endereco">Endereço de entrega</label>
+        <input id="endereco" required placeholder="Rua, número, bairro, cidade">
+        <label for="obs">Observações <span style="font-weight:500;color:var(--suave)">(opcional)</span></label>
+        <textarea id="obs" rows="2" placeholder="Cor preferida, horário pra instalação..."></textarea>
+        <button type="submit" class="btn btn-enviar">Finalizar pedido →</button>
+        <div class="form-msg" id="formMsg"></div>
+        <div class="selo-row"><span>🔒 Pagamento seguro</span><span>⚡ Instalação em 48h</span><span>💬 Suporte local</span></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <a class="logo" href="#"><span class="dot">⭐</span>Avalia<b>Tap</b></a>
+    <div>Rio Verde – GO · WhatsApp (64) 98431-3343<br>
+    <small>Google e o logotipo do Google são marcas da Google LLC. A AvaliaTap não é afiliada ao Google.</small></div>
+  </div>
+</footer>
+
+<script>
+// Número do WhatsApp do dono (fallback quando o backend não está rodando)
+const WHATSAPP_DONO = "5564984313343"; // WhatsApp do Dias
+
+// Nav com fundo ao rolar
+const hd = document.getElementById('topo');
+addEventListener('scroll', () => hd.classList.toggle('rolou', scrollY > 30));
+
+// Animações de entrada
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('on')), {threshold:.15});
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+function selecionar(kit){
+  document.getElementById('kit').value = kit;
+  document.getElementById('pedido').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('formPedido').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const dados = {
+    kit: document.getElementById('kit').value,
+    empresa: document.getElementById('empresa').value,
+    nome: document.getElementById('nome').value,
+    whatsapp: document.getElementById('whats').value,
+    endereco: document.getElementById('endereco').value,
+    obs: document.getElementById('obs').value
+  };
+  const msg = document.getElementById('formMsg');
+  msg.style.display='block'; msg.style.color='#64748b'; msg.textContent='Processando...';
+  try{
+    // Tenta o checkout automático (Mercado Pago) via backend
+    const r = await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+    if(!r.ok) throw new Error('backend off');
+    const {init_point} = await r.json();
+    window.location.href = init_point; // redireciona pro pagamento
+  }catch(_){
+    // Fallback: fecha o pedido pelo WhatsApp
+    const precos = {solo:'R$ 89', duplo:'R$ 149', delivery:'R$ 119'};
+    const texto = `Olá! Quero pedir uma AvaliaTap 🎉%0A%0A*Kit:* ${dados.kit} (${precos[dados.kit]})%0A*Empresa:* ${encodeURIComponent(dados.empresa)}%0A*Nome:* ${encodeURIComponent(dados.nome)}%0A*WhatsApp:* ${encodeURIComponent(dados.whatsapp)}%0A*Endereço:* ${encodeURIComponent(dados.endereco)}%0A*Obs:* ${encodeURIComponent(dados.obs||'-')}`;
+    window.open(`https://wa.me/${WHATSAPP_DONO}?text=${texto}`,'_blank');
+    msg.style.color='#34A853';
+    msg.textContent='Pedido enviado pro nosso WhatsApp! Finalize por lá. 😉';
+  }
+});
+</script>
+</body>
+</html>
