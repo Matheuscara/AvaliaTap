@@ -1,13 +1,15 @@
 /**
  * AvaliaTap — servidor de pedidos
- * Landing page + checkout Mercado Pago + fila de produção + gerador de QR + arte de impressão.
+ * Landing page + checkout Mercado Pago + fila de produção + QR + arte de impressão + links curtos.
  *
- * Variáveis de ambiente (crie um arquivo .env ou exporte no terminal):
- *   MP_ACCESS_TOKEN  -> token de produção do Mercado Pago (https://www.mercadopago.com.br/developers)
- *   BASE_URL         -> URL pública do site (ex.: https://avaliatap.com.br). Em teste: http://localhost:3000
+ * Variáveis de ambiente:
+ *   DATABASE_URL     -> string de conexão do Supabase/Postgres (produção). Sem ela, usa arquivos JSON locais (dev).
+ *   MP_ACCESS_TOKEN  -> token de produção do Mercado Pago
+ *   BASE_URL         -> URL pública (ex.: https://avaliatap.com). Em dev: http://localhost:3000
  *   ADMIN_PASS       -> senha do painel /admin
  *   PORT             -> porta (padrão 3000)
  */
+try { require('dotenv').config(); } catch (_) { /* dotenv opcional */ }
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -27,15 +29,54 @@ if (MP_TOKEN) {
   mpPreference = new Preference(mpClient);
 }
 
-// ---------- "Banco de dados" em JSON (simples e suficiente pro MVP) ----------
-// Em produção (Railway), configure DATA_DIR=/data com um Volume montado — assim os pedidos sobrevivem aos deploys.
-const DATA_DIR = process.env.DATA_DIR || __dirname;
-const DB_FILE = path.join(DATA_DIR, 'orders.json');
-function loadOrders() {
-  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { return []; }
+// ---------- Armazenamento: Postgres (Supabase) em produção, JSON local em dev ----------
+let pool = null;
+if (process.env.DATABASE_URL) {
+  const { Pool } = require('pg');
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+  });
+  pool.query(`
+    CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, data JSONB NOT NULL, criado_em TIMESTAMPTZ DEFAULT now());
+    CREATE TABLE IF NOT EXISTS redirects (slug TEXT PRIMARY KEY, url TEXT NOT NULL);
+  `).then(() => console.log('Postgres conectado, tabelas OK'))
+    .catch(e => console.error('Erro ao preparar tabelas:', e.message));
 }
-function saveOrders(orders) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(orders, null, 2));
+
+const ORDERS_FILE = path.join(__dirname, 'orders.json');
+const RED_FILE = path.join(__dirname, 'redirects.json');
+const lerJson = (f, padrao) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return padrao; } };
+
+async function getOrders() {
+  if (pool) return (await pool.query('SELECT data FROM orders ORDER BY criado_em DESC')).rows.map(r => r.data);
+  return lerJson(ORDERS_FILE, []).slice().reverse();
+}
+async function getOrder(id) {
+  if (pool) return (await pool.query('SELECT data FROM orders WHERE id=$1', [id])).rows[0]?.data || null;
+  return lerJson(ORDERS_FILE, []).find(o => o.id === id) || null;
+}
+async function upsertOrder(o) {
+  if (pool) return pool.query(
+    'INSERT INTO orders (id, data) VALUES ($1,$2) ON CONFLICT (id) DO UPDATE SET data=$2', [o.id, o]);
+  const all = lerJson(ORDERS_FILE, []);
+  const i = all.findIndex(x => x.id === o.id);
+  if (i >= 0) all[i] = o; else all.push(o);
+  fs.writeFileSync(ORDERS_FILE, JSON.stringify(all, null, 2));
+}
+async function getRedirects() {
+  if (pool) return Object.fromEntries((await pool.query('SELECT slug, url FROM redirects ORDER BY slug')).rows.map(r => [r.slug, r.url]));
+  return lerJson(RED_FILE, {});
+}
+async function setRedirect(slug, url) {
+  if (pool) return pool.query('INSERT INTO redirects (slug, url) VALUES ($1,$2) ON CONFLICT (slug) DO UPDATE SET url=$2', [slug, url]);
+  const r = lerJson(RED_FILE, {}); r[slug] = url;
+  fs.writeFileSync(RED_FILE, JSON.stringify(r, null, 2));
+}
+async function delRedirect(slug) {
+  if (pool) return pool.query('DELETE FROM redirects WHERE slug=$1', [slug]);
+  const r = lerJson(RED_FILE, {}); delete r[slug];
+  fs.writeFileSync(RED_FILE, JSON.stringify(r, null, 2));
 }
 
 const KITS = {
@@ -61,7 +102,7 @@ app.post('/api/checkout', async (req, res) => {
     id, kit, empresa, nome, whatsapp, endereco, obs: obs || '',
     valor: KITS[kit].preco,
     status: 'aguardando_pagamento',   // -> pago -> produzido -> enviado
-    reviewLink: '',                    // preenchido no admin (link g.page/r/.../review)
+    reviewLink: '',
     criadoEm: new Date().toISOString(),
   };
 
@@ -73,9 +114,7 @@ app.post('/api/checkout', async (req, res) => {
       back_urls: { success: `${BASE_URL}/?pago=1`, failure: `${BASE_URL}/?pago=0`, pending: `${BASE_URL}/?pago=pendente` },
       auto_return: 'approved',
     }});
-    const orders = loadOrders();
-    orders.push(pedido);
-    saveOrders(orders);
+    await upsertOrder(pedido);
     res.json({ init_point: pref.init_point, orderId: id });
   } catch (e) {
     console.error('Erro Mercado Pago:', e.message);
@@ -94,12 +133,11 @@ app.post('/api/webhook', async (req, res) => {
     });
     const pgto = await r.json();
     if (pgto.status === 'approved' && pgto.external_reference) {
-      const orders = loadOrders();
-      const o = orders.find(x => x.id === pgto.external_reference);
+      const o = await getOrder(pgto.external_reference);
       if (o && o.status === 'aguardando_pagamento') {
         o.status = 'pago';
         o.pagoEm = new Date().toISOString();
-        saveOrders(orders);
+        await upsertOrder(o);
         console.log('Pedido ' + o.id + ' PAGO - ' + o.empresa + ' (' + o.kit + ')');
       }
     }
@@ -112,19 +150,20 @@ function auth(req, res, next) {
   res.status(401).send('Acesso negado. Use /admin?pass=SUA_SENHA');
 }
 
-app.get('/admin', auth, (req, res) => {
-  const orders = loadOrders().slice().reverse();
+app.get('/admin', auth, async (req, res) => {
+  const orders = await getOrders();
+  const reds = await getRedirects();
   const linhas = orders.map(o => `
     <tr>
       <td>${o.id}</td><td>${o.criadoEm.slice(0,10)}</td><td>${o.empresa}</td>
       <td>${o.nome}<br><small>${o.whatsapp}</small></td>
-      <td>${o.kit} - R$ ${o.valor.toFixed(2)}</td>
+      <td>${o.kit} - R$ ${Number(o.valor).toFixed(2)}</td>
       <td><b class="s-${o.status}">${o.status.replace('_',' ')}</b></td>
       <td>${o.reviewLink
         ? `<a href="/api/placa/${o.id}?pass=${req.query.pass}" target="_blank">Imprimir placa</a> | <a href="/api/qr/${o.id}?pass=${req.query.pass}" target="_blank">QR PNG</a>`
         : `<form method="post" action="/admin/link?pass=${req.query.pass}">
              <input type="hidden" name="id" value="${o.id}">
-             <input name="link" placeholder="https://g.page/r/.../review" size="24" required>
+             <input name="link" placeholder="ChIJ... ou https://g.page/r/.../review" size="26" required>
              <button>Salvar</button></form>`}
       </td>
       <td>
@@ -141,7 +180,7 @@ app.get('/admin', auth, (req, res) => {
   td,th{border:1px solid #dde;padding:8px;font-size:.88rem}th{background:#0f1724;color:#fff}
   .s-pago{color:#34A853}.s-aguardando_pagamento{color:#EA4335}.s-produzido{color:#4285F4}.s-enviado{color:#888}
   input,select,button{padding:4px}</style>
-  <h1>Pedidos AvaliaTap (${orders.length})</h1>
+  <h1>Pedidos AvaliaTap (${orders.length}) ${pool ? '' : '<small style="color:#EA4335">[modo local: arquivos JSON]</small>'}</h1>
   <p><a href="/api/placa/demo?pass=${req.query.pass}" target="_blank">Ver arte de impressão (demo)</a></p>
   <table><tr><th>ID</th><th>Data</th><th>Empresa</th><th>Cliente</th><th>Kit</th><th>Status</th><th>Link de avaliação / Impressão</th><th>Mudar status</th></tr>
   ${linhas || '<tr><td colspan=8>Nenhum pedido ainda.</td></tr>'}</table>
@@ -156,20 +195,32 @@ app.get('/admin', auth, (req, res) => {
     <button>Salvar</button>
   </form>
   <table><tr><th>Link curto</th><th>Destino</th><th>A&ccedil;&otilde;es</th></tr>
-  ${Object.entries(loadRedirects()).map(([s,u]) => `<tr><td>${BASE_URL}/r/${s}</td><td>${u}</td><td>
+  ${Object.entries(reds).map(([s,u]) => `<tr><td>${BASE_URL}/r/${s}</td><td>${u}</td><td>
     <a href="/api/placa-loja/${s}?pass=${req.query.pass}" target="_blank"><b>&#128424; Imprimir placa A4</b></a> |
     <a href="/admin/redirect-del?slug=${s}&pass=${req.query.pass}" onclick="return confirm('Excluir ${s}?')">excluir</a>
   </td></tr>`).join('') || '<tr><td colspan=3>Nenhum ainda.</td></tr>'}</table></html>`);
 });
 
-// ---------- Links curtos: /r/nome-da-loja -> link de avaliação do Google ----------
-const RED_FILE = path.join(DATA_DIR, 'redirects.json');
-function loadRedirects() {
-  try { return JSON.parse(fs.readFileSync(RED_FILE, 'utf8')); } catch { return {}; }
-}
+app.post('/admin/link', auth, express.urlencoded({ extended: true }), async (req, res) => {
+  const o = await getOrder(req.body.id);
+  if (o) {
+    let link = req.body.link.trim();
+    if (/^ChIJ[A-Za-z0-9_-]+$/.test(link)) link = 'https://search.google.com/local/writereview?placeid=' + link;
+    o.reviewLink = link;
+    await upsertOrder(o);
+  }
+  res.redirect('/admin?pass=' + req.query.pass);
+});
 
-app.get('/r/:slug', (req, res) => {
-  const destino = loadRedirects()[req.params.slug.toLowerCase()];
+app.post('/admin/status', auth, express.urlencoded({ extended: true }), async (req, res) => {
+  const o = await getOrder(req.body.id);
+  if (o) { o.status = req.body.status; await upsertOrder(o); }
+  res.redirect('/admin?pass=' + req.query.pass);
+});
+
+// ---------- Links curtos: /r/nome-da-loja -> link de avaliação do Google ----------
+app.get('/r/:slug', async (req, res) => {
+  const destino = (await getRedirects())[req.params.slug.toLowerCase()];
   if (destino) return res.redirect(302, destino);
   res.status(404).send('Link não encontrado.');
 });
@@ -177,23 +228,19 @@ app.get('/r/:slug', (req, res) => {
 // Arte A4 direto de um link curto (sem precisar de pedido na fila)
 app.get('/api/placa-loja/:slug', auth, async (req, res) => {
   const slug = req.params.slug.toLowerCase();
-  const destino = loadRedirects()[slug];
+  const destino = (await getRedirects())[slug];
   if (!destino) return res.status(404).send('Link curto não encontrado.');
-  // Em localhost o QR aponta pro destino direto (link curto local não funcionaria no celular do cliente).
-  // Depois do deploy com domínio, o QR passa a usar o link curto automaticamente.
+  // Em localhost o QR aponta pro destino direto; em produção usa o link curto (troca de destino sem refazer placa).
   const link = BASE_URL.includes('localhost') ? destino : `${BASE_URL}/r/${slug}`;
   res.send(await htmlPlaca(link, slug));
 });
 
-app.get('/admin/redirect-del', auth, (req, res) => {
-  const reds = loadRedirects();
-  delete reds[String(req.query.slug || '').toLowerCase()];
-  fs.writeFileSync(RED_FILE, JSON.stringify(reds, null, 2));
+app.get('/admin/redirect-del', auth, async (req, res) => {
+  await delRedirect(String(req.query.slug || '').toLowerCase());
   res.redirect('/admin?pass=' + req.query.pass);
 });
 
-app.post('/admin/redirect', auth, express.urlencoded({ extended: true }), (req, res) => {
-  const reds = loadRedirects();
+app.post('/admin/redirect', auth, express.urlencoded({ extended: true }), async (req, res) => {
   const slug = req.body.slug.trim().toLowerCase()
     .normalize('NFD').replace(/[̀-ͯ]/g, '')  // remove acentos (pão -> pao)
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');  // troca resto por hífen único
@@ -202,32 +249,13 @@ app.post('/admin/redirect', auth, express.urlencoded({ extended: true }), (req, 
   if (/^ChIJ[A-Za-z0-9_-]+$/.test(url)) {
     url = 'https://search.google.com/local/writereview?placeid=' + url;
   }
-  reds[slug] = url;
-  fs.writeFileSync(RED_FILE, JSON.stringify(reds, null, 2));
+  if (slug && url) await setRedirect(slug, url);
   res.redirect('/admin?pass=' + req.query.pass);
 });
 
-app.post('/admin/link', auth, express.urlencoded({ extended: true }), (req, res) => {
-  const orders = loadOrders();
-  const o = orders.find(x => x.id === req.body.id);
-  if (o) { o.reviewLink = req.body.link.trim(); saveOrders(orders); }
-  res.redirect('/admin?pass=' + req.query.pass);
-});
-
-app.post('/admin/status', auth, express.urlencoded({ extended: true }), (req, res) => {
-  const orders = loadOrders();
-  const o = orders.find(x => x.id === req.body.id);
-  if (o) { o.status = req.body.status; saveOrders(orders); }
-  res.redirect('/admin?pass=' + req.query.pass);
-});
-
-// ---------- Arte da placa pronta pra imprimir (A4: placa balcão + adesivos redondos) ----------
-// Fluxo: imprimir em papel couché/foto 230g+, plastificar, colar tag NFC atrás + fita dupla-face.
+// ---------- Arte da placa pronta pra imprimir (A4: 2 placas 100mm + 6 adesivos 58mm) ----------
 async function htmlPlaca(reviewLink, empresa) {
   const qr = await QRCode.toDataURL(reviewLink, { width: 900, margin: 1, errorCorrectionLevel: 'H' });
-
-  // Placa quadrada estilo clássico: topo azul com onda, G no círculo branco,
-  // "avalie-nos no Google" + estrelas; embaixo "Aproxime o celular" (NFC) ou "Escaneie o QR code".
   const svgPlaca = (mm) => `
   <svg width="${mm}mm" height="${mm}mm" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
     <defs><clipPath id="borda"><rect x="2" y="2" width="396" height="396" rx="26"/></clipPath></defs>
@@ -285,14 +313,14 @@ app.get('/api/placa/:id', auth, async (req, res) => {
   if (req.params.id === 'demo') {
     return res.send(await htmlPlaca('https://g.page/r/EXEMPLO/review', 'Empresa de Exemplo'));
   }
-  const o = loadOrders().find(x => x.id === req.params.id);
+  const o = await getOrder(req.params.id);
   if (!o || !o.reviewLink) return res.status(404).send('Pedido sem link de avaliação. Salve o link no /admin primeiro.');
   res.send(await htmlPlaca(o.reviewLink, o.empresa));
 });
 
-// ---------- QR code do pedido (PNG pronto pra imprimir no adesivo) ----------
+// ---------- QR code do pedido (PNG 1000px) ----------
 app.get('/api/qr/:id', auth, async (req, res) => {
-  const o = loadOrders().find(x => x.id === req.params.id);
+  const o = await getOrder(req.params.id);
   if (!o || !o.reviewLink) return res.status(404).send('Pedido sem link de avaliação');
   res.type('png');
   res.send(await QRCode.toBuffer(o.reviewLink, { width: 1000, margin: 2, errorCorrectionLevel: 'H' }));
@@ -301,5 +329,6 @@ app.get('/api/qr/:id', auth, async (req, res) => {
 app.listen(PORT, () => {
   console.log('AvaliaTap rodando em ' + BASE_URL);
   console.log('Painel: ' + BASE_URL + '/admin?pass=' + ADMIN_PASS);
+  console.log('Banco: ' + (pool ? 'Postgres (Supabase)' : 'arquivos JSON locais'));
   if (!MP_TOKEN) console.log('AVISO: MP_ACCESS_TOKEN nao configurado - checkout cai no fallback WhatsApp.');
 });
