@@ -33,9 +33,12 @@ if (MP_TOKEN) {
 let pool = null;
 if (process.env.DATABASE_URL) {
   const { Pool } = require('pg');
+  // SSL ligado por padrão (Supabase/managed com TLS). Desligável para Postgres
+  // interno sem TLS (ex.: banco gerenciado do Dokploy) via ?sslmode=disable ou PGSSL=false.
+  const semSSL = /sslmode=disable/i.test(process.env.DATABASE_URL) || process.env.PGSSL === 'false';
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
+    ssl: semSSL ? false : { rejectUnauthorized: false },
   });
   pool.query(`
     CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, data JSONB NOT NULL, criado_em TIMESTAMPTZ DEFAULT now());
